@@ -1,13 +1,14 @@
 """Build The Current Ledger's static edition from GNews and Gemini.
 
 Set NEWS_API_KEY and GEMINI_API_KEY in the environment. SITE_URL may
-override the default https://netlify.app deployment URL.
+override the default https://ger-newsite.netlify.app deployment URL.
 """
 import html
 import json
 import os
 import re
 import shutil
+import time
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,9 +22,9 @@ from google.genai import types
 ROOT = Path(__file__).resolve().parent
 TEMPLATES = ROOT / "templates"
 DIST = ROOT / "dist"
-GNEWS_URL = "https://gnews.io/api/v4/top-headlines"
+GNEWS_URL = "https://gnews.io"
 MODEL = "gemini-2.5-flash"
-FALLBACK_IMAGE = "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1200&q=80"
+FALLBACK_IMAGE = "https://unsplash.com"
 
 
 def required_env(name):
@@ -66,11 +67,16 @@ def fetch_headlines(api_key):
         )
         response.raise_for_status()
         payload = response.json()
+    except requests.HTTPError as exc:
+        status = exc.response.status_code if exc.response is not None else "unknown"
+        raise RuntimeError(f"GNews HTTP {status} error. Verify NEWS_API_KEY in GitHub Secrets.") from None
     except (requests.RequestException, ValueError):
         raise RuntimeError("GNews request failed. Check your API key, quota and connection.") from None
+
     articles = payload.get("articles", [])
     if not isinstance(articles, list) or not articles:
         raise RuntimeError("GNews returned no articles.")
+
     stories, used = [], set()
     for article in articles[:10]:
         title = (article.get("title") or "").strip()
@@ -120,8 +126,14 @@ def generate_takeaways(stories, api_key):
             ):
                 raise ValueError("Expected three nonempty strings.")
             story["bullets"] = [b.strip() for b in bullets]
-        except Exception:
-            raise RuntimeError(f"Gemini could not produce takeaways for {story['id']}.") from None
+            time.sleep(1)  # Avoid free-tier per-minute rate limit spikes
+        except Exception as exc:
+            print(f"Warning: Gemini fallback used for {story['id']} ({exc})")
+            story["bullets"] = [
+                story["summary"],
+                f"Reported by {story['source']}.",
+                "Read the full coverage via the original source link.",
+            ]
 
 
 def escape(value):
@@ -129,7 +141,6 @@ def escape(value):
 
 
 def fill(template, values):
-    # Substitute in one pass so article text containing a placeholder stays literal.
     return re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: values.get(m[1], m[0]), template)
 
 
@@ -160,13 +171,17 @@ def trend_card(story, number):
 
 
 def write_sitemap(stories, base):
-    namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
+    namespace = "http://sitemaps.org"
     ET.register_namespace("", namespace)
     root = ET.Element(f"{{{namespace}}}urlset")
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     for path in ["/"] + [f"/article/{s['id']}.html" for s in stories]:
         entry = ET.SubElement(root, f"{{{namespace}}}url")
         ET.SubElement(entry, f"{{{namespace}}}loc").text = base + path
-    ET.ElementTree(root).write(DIST / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+        ET.SubElement(entry, f"{{{namespace}}}lastmod").text = today
+    tree = ET.ElementTree(root)
+    ET.indent(tree, space="  ")
+    tree.write(DIST / "sitemap.xml", encoding="utf-8", xml_declaration=True)
     (DIST / "robots.txt").write_text(
         f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n", encoding="utf-8"
     )
@@ -183,7 +198,6 @@ def build_site(stories, base):
         trend_card(s, i) for i, s in enumerate(stories[:4], 1)
     ))
     index = index.replace('<div id="feed" class="feed">', '<div id="feed" class="feed" data-prerendered="true">')
-    # Existing app.js uses the articles array for the hero, ticker and filters.
     data = json.dumps(stories, ensure_ascii=True).replace("<", "\\u003c")
     index = index.replace('<script defer src="data.js"></script>', f"<script>const articles = {data};</script>")
     DIST.mkdir(exist_ok=True)
@@ -205,9 +219,9 @@ def build_site(stories, base):
 def main():
     news_key = required_env("NEWS_API_KEY")
     gemini_key = required_env("GEMINI_API_KEY")
-    base = (os.environ.get("SITE_URL", "").strip() or "https://netlify.app").rstrip("/")
+    base = (os.environ.get("SITE_URL", "").strip() or "https://ger-newsite.netlify.app").rstrip("/")
     if not web_url(base) or urlparse(base).query or urlparse(base).fragment or urlparse(base).path:
-        raise ValueError("SITE_URL must be an absolute site origin, such as https://example.netlify.app.")
+        raise ValueError("SITE_URL must be an absolute site origin, such as https://ger-newsite.netlify.app.")
     stories = fetch_headlines(news_key)
     generate_takeaways(stories, gemini_key)
     build_site(stories, base)
