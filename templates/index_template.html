@@ -30,8 +30,30 @@
   <main id="main" class="wrap">
     <div class="edition"><span>THE DAILY EDITION</span><span>Independent news briefing</span></div>
     <section id="hero" class="hero" aria-label="Featured news"></section>
-    <section class="trending-section" aria-labelledby="trending-title"><div class="section-heading"><h2 id="trending-title">Trending now</h2><span>THE SHORTLIST</span></div><div id="trending" class="trending"></div></section>
-    <section class="feed-section" aria-labelledby="feed-title"><div class="section-heading"><h2 id="feed-title">News feed</h2><span id="result-count" aria-live="polite"></span></div><div id="feed" class="feed"></div></section>
+    <section class="trending-section" aria-labelledby="trending-title"><div class="section-heading"><h2 id="trending-title">Trending now</h2><span>THE SHORTLIST</span></div><div id="trending" class="trending">
+      <!-- TRENDING_SHORTLIST -->
+      <!-- Render each item as:
+      <a class="trend-card" href="/article/{{slug}}.html">
+        <span class="trend-number">{{NUMBER}}</span>
+        <span class="trend-title">{{TITLE}}</span>
+        <span class="mono trend-category">{{CATEGORY}}</span>
+      </a>
+      -->
+    </div></section>
+    <section class="feed-section" aria-labelledby="feed-title"><div class="section-heading"><h2 id="feed-title">News feed</h2><span id="result-count" aria-live="polite"></span></div><div id="feed" class="feed">
+      <!-- NEWS_FEED -->
+      <!-- Render each item as:
+      <article class="card">
+        <a class="card-open" href="/article/{{slug}}.html">
+          <div class="card-image" style="background-image: url('{{IMAGE_URL}}')"></div>
+          <div class="card-body"><span class="tag">{{CATEGORY}}</span><h3>{{TITLE}}</h3></div>
+        </a>
+        <div class="card-details">
+          <div class="card-meta"><span>{{READ_TIME}}</span><a href="{{ORIGINAL_URL}}">{{SOURCE}} ↗</a></div>
+        </div>
+      </article>
+      -->
+    </div></section>
   </main>
   <footer id="footer"><div class="wrap footer-grid">
     <div><a class="footer-brand" href="#main">The Current Ledger</a><p>A daily perspective on the stories shaping our world.</p></div>

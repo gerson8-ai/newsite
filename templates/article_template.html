@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}} | The Current Ledger</title>
+  <meta name="description" content="{{DESCRIPTION}}">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="The Current Ledger">
+  <meta property="og:title" content="{{TITLE}}">
+  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="article:published_time" content="{{DATE}}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to article</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../index.html" aria-label="The Current Ledger home">
+        <span class="brand-mark">C<span>·</span>L</span><span>The Current<br>Ledger</span>
+      </a>
+      <a class="footer-link" href="../index.html">← Back to home</a>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <article>
+      <div class="edition"><span>THE DAILY EDITION</span><span>ARTICLE READER</span></div>
+      <h1 class="feature-title">{{TITLE}}</h1>
+      <p class="mono reader-meta">{{DATE}} · {{SOURCE}}</p>
+      <aside class="brief" aria-labelledby="takeaways-title">
+        <h2 id="takeaways-title">AI Key Takeaways</h2>
+        <ul>{{AI_TAKEAWAYS}}</ul>
+      </aside>
+      <div class="reader-body"><p>{{DESCRIPTION}}</p></div>
+      <aside class="sources">
+        <h2>Original Sources Cited</h2>
+        <a href="{{ORIGINAL_URL}}" target="_blank" rel="noopener noreferrer">{{SOURCE}} ↗</a>
+      </aside>
+    </article>
+  </main>
+  <footer>
+    <div class="wrap disclosure">The Current Ledger · Independent news briefing</div>
+  </footer>
+</body>
+</html>

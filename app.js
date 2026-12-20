@@ -9,9 +9,9 @@ const el = (tag, className, text) => {
 const readStore = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const writeStore = (key, value) => { try { localStorage.setItem(key, value); } catch { /* Storage may be unavailable. */ } };
 const started = Date.now();
-const timeOf = article => new Date(started - article.minutesAgo * 60000);
+const timeOf = article => article.date ? new Date(article.date) : new Date(started - article.minutesAgo * 60000);
 const timeLabel = article => timeOf(article).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-const photo = article => `https://images.unsplash.com/${article.image}?auto=format&fit=crop&w=1400&q=85`;
+const photo = article => article.imageUrl || `https://images.unsplash.com/${article.image}?auto=format&fit=crop&w=1400&q=85`;
 const state = { category: "All", query: "", ticker: 0 };
 let lastFocus;
 let tickerTimer;
@@ -94,7 +94,7 @@ function openReader(article, updateHash = true) {
   link.href = article.url;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  sources.append(el("h2", "", "Original Sources Cited"), link, el("p", "source-note", "Publisher homepage or section."));
+  sources.append(el("h2", "", "Original Sources Cited"), link);
   const share = el("button", "primary share", "Share / Copy Link");
   share.type = "button";
   share.addEventListener("click", async () => {
@@ -159,6 +159,7 @@ function renderHero() {
 }
 function renderTrending() {
   const parent = $("#trending");
+  if (parent.querySelector(".trend-card")) return;
   articles.filter(article => article.trending).slice(0, 4).forEach((article, index) => {
     const card = storyButton(article, "trend-card", "");
     card.append(el("span", "trend-number", String(index + 1).padStart(2, "0")),
@@ -172,6 +173,20 @@ function renderFeed() {
     (!state.query || [article.title, article.summary, article.category, article.source].join(" ").toLowerCase().includes(state.query)));
   $("#result-count").textContent = `${matches.length} STORIES`;
   const feed = $("#feed");
+  if (feed.dataset.prerendered === "true") {
+    const ids = new Set(matches.map(article => article.id));
+    feed.querySelectorAll("[data-story-id]").forEach(card => {
+      card.style.display = ids.has(card.dataset.storyId) ? "" : "none";
+    });
+    let empty = feed.querySelector(".empty");
+    if (!matches.length && !empty) {
+      empty = el("p", "empty", "No stories found. Try another search or category.");
+      feed.append(empty);
+    } else if (matches.length && empty) {
+      empty.remove();
+    }
+    return;
+  }
   feed.replaceChildren();
   if (!matches.length) {
     feed.append(el("p", "empty", "No stories found. Try another search or category."));
