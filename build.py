@@ -22,6 +22,7 @@ from google.genai import types
 ROOT = Path(__file__).resolve().parent
 TEMPLATES = ROOT / "templates"
 DIST = ROOT / "dist"
+# Change lines 21-24 in build.py:
 GNEWS_URL = "https://gnews.io"
 MODEL = "gemini-2.5-flash"
 FALLBACK_IMAGE = "https://unsplash.com"
